@@ -7,7 +7,7 @@
 | mod なし、または任意 mod で1個だけ | `math.comb` |
 | 素数 mod で `k` が小さい | `comb_small_k` |
 | 素数でない mod で、同じ `n` の二項係数をまとめて求める | `pascal_row` |
-| 素数 mod で二項係数を何度も求める | `ModComb` |
+| 素数 mod で階乗・階乗の逆元・組み合わせ・重複組み合わせ・順列を何度も求める | `ModComb` |
 
 `comb_small_k` と `ModComb` は素数 mod 用。
 `pascal_row` は合成数 mod でも使える。
@@ -30,17 +30,24 @@
 - 任意の正の `mod` で使える
 - 時間 `O(n^2)`、メモリ `O(n)`
 
-### 素数 mod で二項係数を何度も求める
+### 素数 mod で階乗とその逆元を前計算する
 
 `ModComb(max_n, mod)`
 
-- 素数 `mod`、`max_n < mod` が必要
+- 素数 `mod`、`0 <= max_n < mod` が必要
 - 前計算は時間 `O(max_n + log mod)`、メモリ `O(max_n)`
+- `mc.factorial(n)`: `n! mod mod` を `O(1)` で返す
+- `mc.inv_factorial(n)`: `n!` の逆元を `O(1)` で返す
 - `mc.comb(n, k)`: `nCk mod mod` を `O(1)` で返す
+- `mc.comb_with_repetition(n, k)`: `n` 種類から重複を許して `k` 個を選ぶ組み合わせの数を `O(1)` で返す
 - `mc.perm(n, k)`: `nPk mod mod` を `O(1)` で返す
 
-`k < 0` または `k > n` の二項係数は `0`。
-上の条件を満たさない大きな入力には Lucas の定理や CRT などが必要。
+`factorial` と `inv_factorial` は `0 <= n <= max_n` の範囲外で `ValueError` を送出する。
+前計算した配列は `mc.fact` と `mc.inv_fact` でも参照できる。
+`comb` と `perm` は `n > max_n` で `ValueError` を送出し、それ以外で `n < 0`、`k < 0`、`k > n` のいずれかなら `0` を返す。
+
+重複組み合わせでは `n` と `k` が正のとき `comb(n + k - 1, k)` を使うので、`max_n` は少なくとも `n + k - 1` にする。
+`n` または `k` が負なら `0`、`k = 0` なら `1`、`n = 0` かつ `k > 0` なら `0`。
 
 ## Usage
 
@@ -60,7 +67,10 @@ row = pascal_row(5, 12)
 
 # 何度も求める
 mc = ModComb(200000, MOD)
+a_fact = mc.factorial(5)        # 120
+a_inv = mc.inv_factorial(5)     # a_fact * a_inv % MOD == 1
 a = mc.comb(100, 20)
+h = mc.comb_with_repetition(3, 4)  # 6C4 == 15
 b = mc.perm(100, 20)
 
 # mod なし、または任意 mod で1個だけ
